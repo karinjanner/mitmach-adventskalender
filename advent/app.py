@@ -21,7 +21,7 @@ from .web import Request, cookie, html, missing, redirect
 
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
-STATIC_FILES = {"stil.css": "text/css", "kalender.js": "text/javascript", "winter.webp": "image/webp"}
+STATIC_FILES = {"stil.css": "text/css", "kalender.js": "text/javascript"}
 NOTES = {"saved": "Gespeichert.", "released": "Diese Fassung ist freigegeben. Die Kalenderzeit bestimmt, ab wann sie sichtbar ist.",
          "withdrawn": "Die Freigabe wurde zurückgezogen.", "assigned": "Der Beitrag wurde als Türchenentwurf gespeichert.",
          "declined": "Der Beitrag wurde abgelehnt.", "deleted": "Die Einreichung wurde gelöscht."}
@@ -186,7 +186,8 @@ class Calendar:
 
     @staticmethod
     def styles(config):
-        fonts = {"serif": "Georgia, serif", "sans": "system-ui, sans-serif", "mono": "ui-monospace, monospace"}
+        fonts = {"serif": "Georgia, 'Times New Roman', serif", "sans": "system-ui, -apple-system, 'Segoe UI', sans-serif",
+                 "mono": "ui-monospace, 'SF Mono', Menlo, monospace"}
         css = (f':root{{--page:{config["background"]};--page-text:{foreground(config["background"])};'
                f'--primary:{config["primary"]};--primary-text:{foreground(config["primary"])};'
                f'--accent:{config["accent"]};--accent-text:{foreground(config["accent"])};'
@@ -281,6 +282,8 @@ class Calendar:
             return self.page(req, config, "Kalender", pages.calendar(config, doors, today, preview, draft_mode, options), preview=preview)
         if path == "/logo" and config["logo"]:
             return self.image(config["logo"])
+        if path == "/kopfbild" and config.get("hero"):
+            return self.image(config["hero"])
         match = re.fullmatch(r"/(tuerchen|bild|datei)/([1-9]|1\d|2[0-4])", path)
         if not match:
             raise missing()
@@ -395,10 +398,11 @@ class Calendar:
                 if update["year"] != current["year"] and not self.demo and db.execute(
                     "SELECT 1 FROM doors WHERE published IS NOT NULL LIMIT 1").fetchone():
                     raise Problem("Für ein neues Kalenderjahr eine eigene Instanz verwenden oder zuerst alle Freigaben zurückziehen.")
-                previous = current["logo"]
-                update["logo"] = self.store.image(db, files.get("logo"), None if form.get("remove_logo") else previous)
+                previous = [current["logo"], current.get("hero")]
+                update["logo"] = self.store.image(db, files.get("logo"), None if form.get("remove_logo") else previous[0])
+                update["hero"] = self.store.image(db, files.get("hero"), None if form.get("remove_hero") else previous[1])
                 self.store.set(db, "config", update)
-                self.store.clean_images(db, [previous], [update["logo"]])
+                self.store.clean_images(db, previous, [update["logo"], update["hero"]])
         except Problem as error:
             view = f'<p class="error" role="alert">{pages.h(error)}</p>'
             entered = pages.settings_input(config, form)

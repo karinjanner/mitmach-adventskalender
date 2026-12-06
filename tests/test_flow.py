@@ -155,6 +155,32 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.visitor.request("/tuerchen/5")[0], 404)
         self.assertEqual(self.visitor.request("/bild/5")[0], 404)
 
+    def test_style_preset_header_image_and_line_art(self):
+        self.login()
+        result = self.admin.request("/pflege", "POST", dict(SETTINGS, style="fjord"), {"hero": self.art})
+        self.assertEqual(result[0], 303, result[2])
+        self.assertIn(b"--primary:#2f4d7a", self.visitor.request("/gestaltung.css")[2])
+        self.assertIn(b'<option value="fjord" selected>', self.admin.request("/pflege")[2])
+        self.assertIn(b'src="/kopfbild"', self.visitor.request("/")[2])
+        self.assertEqual(self.visitor.request("/kopfbild")[2], self.art)
+        self.assertEqual(self.admin.request("/pflege", "POST", dict(SETTINGS, remove_hero="1"))[0], 303)
+        self.assertEqual(self.visitor.request("/kopfbild")[0], 404)
+        self.assertIn(b'class="hero-scene"', self.visitor.request("/")[2])
+        self.assertEqual(self.admin.request("/pflege", "POST", dict(SETTINGS, style="neon"))[0], 400)
+        self.assertEqual(self.visitor.request("/static/winter.webp")[0], 404)
+
+    def test_demo_doors_use_line_art_in_brand_color(self):
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        store = Store(Path(root.name) / "demo.sqlite3")
+        store.setup(PASSWORD, demo=True)
+        page = Client(Calendar(store, demo=True)).request("/")[2]
+        self.assertEqual(page.count(b'<span class="tile-art" aria-hidden="true"><svg class="line-art"'), 5)
+        self.assertNotIn(b'src="/bild/', page)
+        self.assertIn(b'data-state="future"', page)
+        door = Client(Calendar(store, demo=True)).request("/tuerchen/5")[2]
+        self.assertIn(b'role="img" aria-label="Eine Tasse Kakao"', door)
+
     def test_form_errors_protect_and_preserve_draft(self):
         self.login()
         self.assertEqual(self.admin.request("/pflege", "POST", SETTINGS, csrf=False)[0], 403)

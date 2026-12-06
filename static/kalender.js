@@ -53,6 +53,7 @@ if (currentDoor) {
   const label = currentDoor.querySelector(".door-label");
   const showImage = () => {
     currentDoor.classList.replace("today", "open");
+    currentDoor.classList.add("was-today");
     currentDoor.setAttribute("aria-label", `Türchen ${currentDoor.dataset.today}, Beitrag ansehen`);
     label.textContent = "Beitrag ansehen";
   };
@@ -137,10 +138,8 @@ document.addEventListener("click", (event) => {
   const cardNumber = target.closest("[data-door-card]")?.dataset.doorCard;
   if (eventName) track(eventName, target.dataset.doorHint || cardNumber || 0);
   if (target.dataset.browse) track("door_browse", target.dataset.browse);
-  if (target.dataset.doorHint && dialog) {
-    openedFrom = target;
-    dialogContent.textContent = target.getAttribute("aria-label") + ".";
-    if (!dialog.open) dialog.showModal();
+  if (target.dataset.doorHint) {
+    showHint(target);
     return;
   }
   if (dialog && (target.dataset.openDoor || target.dataset.browse) && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
@@ -149,6 +148,21 @@ document.addEventListener("click", (event) => {
     openDoor(target);
   }
 });
+
+let hintTimer;
+function showHint(door) {
+  const notice = document.querySelector("#door-notice");
+  if (!notice) return;
+  const day = door.dataset.doorHint;
+  const messages = {
+    future: `Türchen ${day} öffnet am ${day}. Dezember.`,
+    expired: `Türchen ${day} ist nicht mehr verfügbar.`,
+  };
+  notice.textContent = messages[door.dataset.state] || `Hinter Türchen ${day} gibt es noch keinen Beitrag.`;
+  notice.hidden = false;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => { notice.hidden = true; }, 3200);
+}
 
 const tokenInput = document.querySelector('input[name="token"]');
 if (tokenInput) {

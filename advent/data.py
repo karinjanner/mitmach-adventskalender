@@ -17,14 +17,15 @@ DEFAULTS = {
     "title": "Mitmach-Adventskalender",
     "intro": "24 Türchen im Dezember. Dahinter warten Ideen und kleine Überraschungen aus unserer Community.",
     "timezone": "Europe/Berlin",
-    "background": "#f6f3eb",
-    "primary": "#183f37",
-    "accent": "#efc982",
-    "font": "serif",
+    "background": "#f6f4ef",
+    "primary": "#2d5e52",
+    "accent": "#dce8e1",
+    "font": "sans",
     "privacy": "",
     "public": False,
     "submissions": False,
     "logo": None,
+    "hero": None,
     "participation": "direct",
     "rules": "Teile etwas, das du selbst veröffentlicht hast oder veröffentlichen darfst. Falls dein Beitrag einen Link oder eine Datei enthält, erläutere gegebenenfalls den Zugang. Die Redaktion prüft Beiträge vor der Veröffentlichung.",
     "reserved": "",
@@ -37,7 +38,14 @@ DEFAULTS = {
     "advent_form": "",
     "newsletter_form": "",
 }
-FONTS = {"serif": "Georgia", "sans": "Systemschrift", "mono": "Monospace"}
+FONTS = {"sans": "Klar (Systemschrift)", "serif": "Klassisch (Georgia)", "mono": "Technisch (Monospace)"}
+# Stilvorlagen: eine tragende Hauptfarbe, ein ruhiger Hintergrund und eine helle Zweitfarbe aus derselben Familie.
+STYLES = {
+    "tanne": ("Tanne · ruhiges Grün", {"background": "#f6f4ef", "primary": "#2d5e52", "accent": "#dce8e1"}),
+    "fjord": ("Fjord · kühles Blau", {"background": "#f4f5f7", "primary": "#2f4d7a", "accent": "#dbe4f1"}),
+    "beere": ("Beere · warmes Rot", {"background": "#f8f3f1", "primary": "#8f3444", "accent": "#f1dde0"}),
+    "papier": ("Papier · Schwarz auf Hell", {"background": "#fbfaf7", "primary": "#1f1f1f", "accent": "#ece8df"}),
+}
 ZONES = ("Europe/Berlin", "Europe/Vienna", "Europe/Zurich", "UTC")
 EMPTY_DOOR = dict(title="", text="", author="", link="", image=None, alt="", sample=None)
 PBKDF2_ITERATIONS = 600_000
@@ -122,7 +130,10 @@ def config_from_form(form, current, *, demo=False):
     font = form.get("font")
     if font not in FONTS:
         raise Problem("Bitte wähle eine Schrift aus der Liste.")
-    colors = {key: form.get(key, "") for key in ("background", "primary", "accent")}
+    style = form.get("style", "")
+    if style and style not in STYLES:
+        raise Problem("Bitte wähle eine Stilvorlage aus der Liste.")
+    colors = dict(STYLES[style][1]) if style else {key: form.get(key, "") for key in ("background", "primary", "accent")}
     if any(not re.fullmatch(r"#[a-fA-F0-9]{6}", color) for color in colors.values()):
         raise Problem("Bitte wähle gültige Farben.")
     privacy = link(form, "privacy")
